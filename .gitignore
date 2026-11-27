@@ -4,6 +4,7 @@ assets/videos/
 # Book de impressao (~153 MB) — material de referencia, nao versionar
 assets/BOOK-PRINT.pdf
 *.pdf
+!assets/book/*.pdf
 
 # Lixo do Windows Explorer
 Thumbs.db

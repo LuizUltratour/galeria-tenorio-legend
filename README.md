@@ -26,6 +26,7 @@ galeria/  (Tenório Legend)
 ├── index.html              ← galeria de imagens + plantas (auto-suficiente)
 ├── video-gallery.html      ← galeria de vídeos
 ├── diferenciais.html       ← página de Diferenciais (texto; abre pelo botão da galeria ou pelo 3DVista)
+├── book.html               ← página do Book (PDF renderizado com PDF.js, rolagem contínua)
 ├── inject.js               ← loader leve para injeção no 3DVista
 ├── deploy.ps1              ← deploy para o S3 (Windows; sync)
 ├── generate_thumbs.ps1     ← gerador de thumbnails (Windows/GDI+, sem deps)
@@ -33,6 +34,7 @@ galeria/  (Tenório Legend)
 └── assets/
     ├── IMAGENS/              ← renders: áreas comuns e apartamento decorado (arquivos soltos)
     ├── PLANTAS HUMANIZADAS/  ← plantas (jpg/png)
+    ├── book/                 ← PDF do book (versionado e enviado ao S3, exceção à regra *.pdf)
     ├── videos/               ← .mp4 (gitignored; direto no S3)
     ├── BOOK-PRINT.pdf        ← book de referência (gitignored, não sobe ao S3)
     └── thumbs/               ← gerado automaticamente (espelha a árvore, .jpg)
@@ -65,6 +67,15 @@ Lista única com todas as plantas de `assets/PLANTAS HUMANIZADAS/` (sem sub-filt
 - **Botão na galeria:** `#btn-dif` ("Diferenciais"), no cabeçalho do `index.html`. Ao clicar, abre `diferenciais.html` num overlay (`#dif-overlay`) por cima da galeria; o botão fechar (ou Esc) da página volta para a galeria (mensagem `closeGallery` tratada só dentro da galeria).
 - **Função dedicada no 3DVista:** `AbrirDiferenciais(1)` abre a página sozinha, em tela cheia; `AbrirDiferenciais(0)` fecha (veja *Integração 3DVista*).
 - **Conteúdo:** os textos ficam direto em `diferenciais.html` (cartões "Segurança e conforto" e "Tecnologia e sustentabilidade").
+
+---
+
+## Book
+
+- **Botão na galeria:** `#btn-book` ("Book"), ao lado de "Diferenciais" no cabeçalho do `index.html`. Abre `book.html` num overlay (`#book-overlay`); o fechar (ou Esc) volta para a galeria.
+- **Função dedicada no 3DVista:** `AbrirBook(1)` abre o book em tela cheia; `AbrirBook(0)` fecha (veja *Integração 3DVista*).
+- **Como funciona:** `book.html` carrega o PDF de `assets/book/` com PDF.js (cdnjs) e renderiza as páginas sob demanda, com o mesmo fundo, botão de fechar e fontes de Diferenciais. Se o PDF.js não carregar, mostra o botão "Abrir PDF".
+- **Trocar o book:** coloque o novo PDF em `assets/book/` e ajuste `PDF_URL` no topo do script de `book.html`.
 
 ---
 
@@ -157,6 +168,12 @@ AbrirDiferenciais(1);
 
 // Fecha a página de Diferenciais
 AbrirDiferenciais(0);
+
+// Abre o Book (PDF)
+AbrirBook(1);
+
+// Fecha o Book
+AbrirBook(0);
 ```
 
 ---

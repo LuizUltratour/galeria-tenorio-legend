@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Book — Tenório Legend</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #434040;
+      --dark: #F2EBDD;
+      --text-soft: rgba(242,235,221,0.78);
+      --border: rgba(242,235,221,0.22);
+      --font-serif: 'Cormorant Garamond', Georgia, serif;
+      --font-sans: 'Inter', system-ui, sans-serif;
+    }
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg) url(assets/bg-info.png) center/cover no-repeat fixed;
+      color: var(--dark);
+      font-family: var(--font-sans);
+    }
+
+    #btn-close {
+      position: fixed; top: 16px; right: 24px; z-index: 10;
+      width: 45px; height: 45px; padding: 0; border: none; outline: none; cursor: pointer;
+      background: url(assets/close-info.png) center/100% 100% no-repeat;
+      transition: filter 0.2s ease, transform 0.2s ease;
+    }
+    @media (hover: hover) { #btn-close:hover { filter: brightness(1.25); transform: scale(1.06); } }
+    #btn-close:active { filter: brightness(1.25); transform: scale(0.96); }
+
+    #scroll { height: 100vh; overflow-y: auto; scroll-behavior: smooth; padding: 84px 22px 40px; }
+    #scroll::-webkit-scrollbar { width: 5px; }
+    #scroll::-webkit-scrollbar-track { background: transparent; }
+    #scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    #pages { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    .page {
+      width: 100%;
+      background: rgba(242,235,221,0.06);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+      overflow: hidden;
+    }
+    .page canvas { display: block; width: 100%; height: auto; }
+
+    #status {
+      position: fixed; inset: 0; z-index: 5;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+      text-align: center; padding: 0 32px;
+      font-family: var(--font-serif); font-size: 26px; letter-spacing: 0.04em;
+      pointer-events: none;
+    }
+    #status.fim { display: none; }
+    #status a { pointer-events: auto; font-family: var(--font-sans); font-size: 12px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: #332419; background: #B1904E; padding: 12px 24px; border-radius: 40px; text-decoration: none; }
+    .barra { width: 160px; height: 2px; background: var(--border); overflow: hidden; }
+    .barra i { display: block; height: 100%; width: 0; background: #B1904E; transition: width 0.2s; }
+
+    @media (max-width: 800px) {
+      #btn-close { top: 10px; right: 14px; }
+      #scroll { height: 100dvh; padding: 72px 12px 24px; }
+      #pages { gap: 12px; }
+      #status { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+
+<button id="btn-close" title="Fechar" aria-label="Fechar"></button>
+
+<div id="status"><span id="st-txt">Carregando book…</span><div class="barra"><i id="st-bar"></i></div></div>
+
+<div id="scroll"><div id="pages"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+// Caminho do PDF (S3 é case-sensitive)
+const PDF_URL = 'assets/book/' + encodeURIComponent('Teno261125(bookdigital_legend)completo.pdf').replace(/\(/g, '%28').replace(/\)/g, '%29');
+
+const scroller = document.getElementById('scroll');
+const pagesEl  = document.getElementById('pages');
+const stEl     = document.getElementById('status');
+const stTxt    = document.getElementById('st-txt');
+const stBar    = document.getElementById('st-bar');
+
+function fechar() {
+  if (window.parent !== window) window.parent.postMessage({ action: 'closeGallery' }, '*');
+  else if (history.length > 1) history.back();
+}
+document.getElementById('btn-close').addEventListener('click', fechar);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') fechar(); });
+
+function falha() {
+  stTxt.textContent = 'Não foi possível exibir o book aqui.';
+  stBar.parentNode.outerHTML = '<a href="' + PDF_URL + '" target="_blank" rel="noopener">Abrir PDF</a>';
+}
+
+async function iniciar() {
+  if (!window.pdfjsLib) return falha();
+  // O worker vem de outro domínio (CDN): carrega via Blob para evitar bloqueio de origem
+  const wr = await fetch('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([await wr.text()], { type: 'text/javascript' }));
+
+  const task = pdfjsLib.getDocument({ url: PDF_URL });
+  task.onProgress = p => { if (p.total) stBar.style.width = Math.round(p.loaded / p.total * 100) + '%'; };
+  const pdf = await task.promise;
+
+  // Cria os placeholders respeitando a proporção de cada página; renderiza só quando entram na tela
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const holders = [];
+  for (let n = 1; n <= pdf.numPages; n++) {
+    const pg = await pdf.getPage(n);
+    const vp = pg.getViewport({ scale: 1 });
+    const div = document.createElement('div');
+    div.className = 'page';
+    div.style.aspectRatio = vp.width + ' / ' + vp.height;
+    div.dataset.n = n;
+    pagesEl.appendChild(div);
+    holders.push({ div, pg, vp, done: false });
+    if (n === 1) stEl.classList.add('fim');
+  }
+
+  async function render(h) {
+    if (h.done) return;
+    h.done = true;
+    const largura = h.div.clientWidth * dpr;
+    const scale = Math.min(largura / h.vp.width, 3);
+    const vp = h.pg.getViewport({ scale });
+    const c = document.createElement('canvas');
+    c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+    await h.pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    h.div.appendChild(c);
+  }
+
+  const io = new IntersectionObserver(es => {
+    es.forEach(e => { if (e.isIntersecting) { render(holders[e.target.dataset.n - 1]); io.unobserve(e.target); } });
+  }, { root: scroller, rootMargin: '1200px 0px' });
+  holders.forEach(h => io.observe(h.div));
+}
+
+iniciar().catch(err => { console.error(err); falha(); });
+</script>
+</body>
+</html>

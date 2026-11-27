@@ -3,6 +3,7 @@
 
   var GALLERY_URL        = 'https://skylineip.s3.sa-east-1.amazonaws.com/Tour+Virtual/tenorio/galeria-legend/index.html';
   var VIDEO_GALLERY_URL  = 'https://skylineip.s3.sa-east-1.amazonaws.com/Tour+Virtual/tenorio/galeria-legend/video-gallery.html';
+  var BOOK_URL           = 'https://skylineip.s3.sa-east-1.amazonaws.com/Tour+Virtual/tenorio/galeria-legend/book.html';
   var DIFERENCIAIS_URL   = 'https://skylineip.s3.sa-east-1.amazonaws.com/Tour+Virtual/tenorio/galeria-legend/diferenciais.html';
 
   var overlay    = null;
@@ -111,6 +112,33 @@
 
     var iframe = d.createElement('iframe');
     iframe.src = DIFERENCIAIS_URL + '?v=' + Date.now();
+    iframe.style.cssText = 'width:100%;height:100%;border:none;display:block;background:#434040;';
+    iframe.setAttribute('allow', 'fullscreen');
+
+    overlay.appendChild(iframe);
+    d.body.appendChild(overlay);
+
+    msgHandler = function (e) {
+      if (e.data && e.data.action === 'closeGallery') _close();
+    };
+    w.addEventListener('message', msgHandler);
+  };
+
+  // AbrirBook(1) → abre o book (PDF) em página própria
+  // AbrirBook(0) → fecha
+  w.AbrirBook = function (show) {
+    if (show !== 1) { _close(); return; }
+    if (overlay) _close();
+    _injectStyles();
+
+    overlay = d.createElement('div');
+    overlay.id = '_gc_overlay';
+    overlay.style.cssText =
+      'position:fixed;inset:0;z-index:2147483646;' +
+      'animation:_gcIn 0.3s ease both;';
+
+    var iframe = d.createElement('iframe');
+    iframe.src = BOOK_URL + '?v=' + Date.now();
     iframe.style.cssText = 'width:100%;height:100%;border:none;display:block;background:#434040;';
     iframe.setAttribute('allow', 'fullscreen');
 
